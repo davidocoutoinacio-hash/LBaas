@@ -1,0 +1,31 @@
+# One node managed by a control plane. Join tokens are single use, so create one
+# StatefulSet (or replica set of one) per node:
+#   kubectl -n octohorse create secret generic edge-join --from-literal=token=oht_...
+apiVersion: apps/v1
+kind: StatefulSet
+metadata: {name: edge, namespace: octohorse}
+spec:
+  serviceName: edge
+  replicas: 1
+  selector: {matchLabels: {app: octohorse-edge}}
+  template:
+    metadata: {labels: {app: octohorse-edge}}
+    spec:
+      automountServiceAccountToken: false
+      securityContext: {runAsNonRoot: true, runAsUser: 101, fsGroup: 101}
+      containers:
+        - name: node
+          image: ghcr.io/davidocoutoinacio-hash/lbaas-node:latest
+          env:
+            - {name: OCTOHORSE_CONTROL, value: "https://control:7444"}
+            - {name: OCTOHORSE_NODE_NAME, valueFrom: {fieldRef: {fieldPath: metadata.name}}}
+            - {name: OCTOHORSE_REGION, value: sa-east-1}
+            - name: OCTOHORSE_JOIN_TOKEN
+              valueFrom: {secretKeyRef: {name: edge-join, key: token}}
+          ports: [{containerPort: 8080}, {containerPort: 9902}]
+          readinessProbe: {httpGet: {path: /readyz, port: 9902}}
+          securityContext: {allowPrivilegeEscalation: false, capabilities: {drop: [ALL]}}
+          volumeMounts: [{name: state, mountPath: /var/lib/octohorse}]
+  volumeClaimTemplates:
+    - metadata: {name: state}
+      spec: {accessModes: [ReadWriteOnce], resources: {requests: {storage: 1Gi}}}

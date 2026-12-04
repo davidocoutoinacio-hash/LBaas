@@ -1,0 +1,42 @@
+apiVersion: octohorse/v1
+listeners:
+  - {name: web, port: 8080}
+  - name: secure
+    protocol: https
+    port: 8443
+    tls: {mode: selfsigned, domains: [demo.localhost]}
+  - {name: raw, protocol: tcp, port: 9000, pool: app}
+  - {name: dgram, protocol: udp, port: 9001, pool: echo}
+routes:
+  - {name: app, listener: web, pool: app}
+  - {name: app-tls, listener: secure, hosts: [demo.localhost], pool: app}
+  - name: limited
+    listener: web
+    pathPrefix: /limited
+    pool: app
+    rateLimit: {requestsPerSecond: 5}
+  - name: blocked
+    listener: web
+    pathPrefix: /blocked
+    pool: app
+    access: {deny: [0.0.0.0/0, "::/0"]}
+  - name: sticky
+    listener: web
+    pathPrefix: /sticky
+    pool: pinned
+    sticky: {cookie: oh_session}
+pools:
+  - name: app
+    algorithm: round_robin
+    healthCheck: {path: /healthz, interval: 2s, timeout: 1s, unhealthyAfter: 2, healthyAfter: 1}
+    backends:
+      - {name: app1, address: "app1:8080"}
+      - {name: app2, address: "app2:8080"}
+  - name: pinned
+    algorithm: ring_hash
+    backends:
+      - {name: app1, address: "app1:8080"}
+      - {name: app2, address: "app2:8080"}
+  - name: echo
+    backends:
+      - {name: app1, address: "app1:8080"}

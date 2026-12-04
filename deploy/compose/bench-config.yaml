@@ -1,0 +1,9 @@
+apiVersion: octohorse/v1
+listeners: [{name: web, port: 8080}]
+routes: [{name: app, listener: web, pool: app}]
+pools:
+  - name: app
+    healthCheck: {}
+    backends:
+      - {name: app1, address: "app1:8080"}
+      - {name: app2, address: "app2:8080"}

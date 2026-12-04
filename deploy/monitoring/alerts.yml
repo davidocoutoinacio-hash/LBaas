@@ -1,0 +1,19 @@
+groups:
+  - name: octohorse
+    rules:
+      - alert: OctoHorseNodeDown
+        expr: up{job="octohorse"} == 0
+        for: 1m
+        labels: {severity: critical}
+      - alert: OctoHorseBackendDown
+        expr: octohorse_backend_healthy == 0
+        for: 2m
+        labels: {severity: warning}
+      - alert: OctoHorseProxyDisconnected
+        expr: octohorse_proxy_connected == 0
+        for: 1m
+        labels: {severity: critical}
+      - alert: OctoHorseHighErrorRate
+        expr: sum by (instance) (rate(envoy_http_downstream_rq_xx{envoy_response_code_class="5"}[5m])) / sum by (instance) (rate(envoy_http_downstream_rq_xx[5m])) > 0.05
+        for: 5m
+        labels: {severity: critical}

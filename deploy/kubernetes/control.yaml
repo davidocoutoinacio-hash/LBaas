@@ -1,0 +1,43 @@
+# Control plane. Create the secret first:
+#   kubectl -n octohorse create secret generic octohorse-database --from-literal=url='postgres://...'
+apiVersion: v1
+kind: PersistentVolumeClaim
+metadata: {name: control-state, namespace: octohorse}
+spec:
+  accessModes: [ReadWriteOnce]
+  resources: {requests: {storage: 1Gi}} # holds the CA key: back it up
+---
+apiVersion: apps/v1
+kind: Deployment
+metadata: {name: control, namespace: octohorse}
+spec:
+  replicas: 1 # more replicas need the same CA key on shared storage
+  strategy: {type: Recreate}
+  selector: {matchLabels: {app: octohorse-control}}
+  template:
+    metadata: {labels: {app: octohorse-control}}
+    spec:
+      automountServiceAccountToken: false
+      securityContext: {runAsNonRoot: true, runAsUser: 10001, fsGroup: 10001, seccompProfile: {type: RuntimeDefault}}
+      containers:
+        - name: control
+          image: ghcr.io/davidocoutoinacio-hash/lbaas-control:latest
+          args: [control, --listen, "0.0.0.0:7443"]
+          env:
+            - {name: OCTOHORSE_NAMES, value: "control,control.octohorse.svc,localhost"} # add the public names
+            - name: OCTOHORSE_DATABASE_URL
+              valueFrom: {secretKeyRef: {name: octohorse-database, key: url}}
+          ports: [{containerPort: 7443}, {containerPort: 7444}]
+          readinessProbe: {httpGet: {path: /healthz, port: 7443, scheme: HTTPS}}
+          securityContext: {allowPrivilegeEscalation: false, readOnlyRootFilesystem: true, capabilities: {drop: [ALL]}}
+          volumeMounts: [{name: state, mountPath: /var/lib/octohorse}]
+      volumes: [{name: state, persistentVolumeClaim: {claimName: control-state}}]
+---
+# Management API and dashboard stay inside the cluster; use port-forward or an
+# internal load balancer.
+apiVersion: v1
+kind: Service
+metadata: {name: control, namespace: octohorse}
+spec:
+  selector: {app: octohorse-control}
+  ports: [{name: api, port: 7443}, {name: nodes, port: 7444}]

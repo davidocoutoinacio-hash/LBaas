@@ -1,0 +1,2 @@
+# kubectl apply -k deploy/kubernetes   (add managed-node.yaml per managed node)
+resources: [namespace.yaml, control.yaml, node.yaml]

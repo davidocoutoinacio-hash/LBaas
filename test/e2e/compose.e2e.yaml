@@ -1,0 +1,35 @@
+# Additions used only by the end-to-end tests.
+services:
+  lb:
+    command: [agent, --config, /etc/octohorse/config.yaml, --acme-directory, "https://pebble:14000/dir", --acme-ca, /pebble/minica.pem]
+    volumes:
+      - ${PEBBLE_CA:-/dev/null}:/pebble/minica.pem:ro
+    networks:
+      default:
+        aliases: [lb.acme.test]
+    ports: ["127.0.0.1:18443:8443/udp"]
+  app2:
+    ports: ["127.0.0.1:18082:8080"]
+  pebble:
+    image: ghcr.io/letsencrypt/pebble:latest
+    command: [-config, test/config/pebble-config.json]
+    environment: {PEBBLE_VA_NOSLEEP: "1", PEBBLE_WFE_NONCEREJECT: "0"}
+  database:
+    image: postgres:17-alpine
+    environment: {POSTGRES_PASSWORD: e2e-only}
+    healthcheck: {test: [CMD, pg_isready, -h, 127.0.0.1], interval: 1s, retries: 60}
+  control:
+    build: {context: ../.., dockerfile: deploy/docker/Dockerfile, target: control}
+    command: [control, --listen, "0.0.0.0:7443", --names, "control,localhost,127.0.0.1"]
+    environment:
+      OCTOHORSE_DATABASE_URL: postgres://postgres:e2e-only@database:5432/postgres?sslmode=disable
+    ports: ["127.0.0.1:17443:7443"]
+    depends_on: {database: {condition: service_healthy}}
+  managed:
+    build: {context: ../.., dockerfile: deploy/docker/Dockerfile, target: node}
+    profiles: [managed]
+    environment:
+      OCTOHORSE_CONTROL: https://control:7444
+      OCTOHORSE_JOIN_TOKEN: ${JOIN_TOKEN:-}
+      OCTOHORSE_NODE_NAME: edge-1
+    ports: ["127.0.0.1:18090:8080"]

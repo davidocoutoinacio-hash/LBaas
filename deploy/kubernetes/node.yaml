@@ -1,0 +1,51 @@
+# Standalone nodes configured from a ConfigMap; no control plane required.
+apiVersion: v1
+kind: ConfigMap
+metadata: {name: node-config, namespace: octohorse}
+data:
+  octohorse.yaml: |
+    apiVersion: octohorse/v1
+    listeners: [{name: web, port: 8080}]
+    routes: [{name: app, listener: web, pool: app}]
+    pools:
+      - name: app
+        healthCheck: {path: /healthz}
+        backends: [{name: app, address: "app.default.svc.cluster.local:80"}]
+---
+apiVersion: apps/v1
+kind: Deployment
+metadata: {name: node, namespace: octohorse}
+spec:
+  replicas: 2
+  selector: {matchLabels: {app: octohorse-node}}
+  template:
+    metadata:
+      labels: {app: octohorse-node}
+      annotations: {prometheus.io/scrape: "true", prometheus.io/port: "9902"}
+    spec:
+      automountServiceAccountToken: false
+      securityContext: {runAsNonRoot: true, runAsUser: 101, fsGroup: 101, seccompProfile: {type: RuntimeDefault}}
+      terminationGracePeriodSeconds: 40
+      topologySpreadConstraints:
+        - {maxSkew: 1, topologyKey: kubernetes.io/hostname, whenUnsatisfiable: ScheduleAnyway, labelSelector: {matchLabels: {app: octohorse-node}}}
+      containers:
+        - name: node
+          image: ghcr.io/davidocoutoinacio-hash/lbaas-node:latest
+          args: [agent, --config, /etc/octohorse/octohorse.yaml]
+          ports: [{containerPort: 8080}, {containerPort: 9902}]
+          readinessProbe: {httpGet: {path: /readyz, port: 9902}}
+          livenessProbe: {httpGet: {path: /healthz, port: 9902}, initialDelaySeconds: 10}
+          resources: {requests: {cpu: 500m, memory: 256Mi}, limits: {memory: 1Gi}}
+          securityContext: {allowPrivilegeEscalation: false, capabilities: {drop: [ALL]}}
+          volumeMounts:
+            - {name: config, mountPath: /etc/octohorse, readOnly: true}
+      volumes: [{name: config, configMap: {name: node-config}}]
+---
+apiVersion: v1
+kind: Service
+metadata: {name: node, namespace: octohorse}
+spec:
+  type: LoadBalancer
+  externalTrafficPolicy: Local
+  selector: {app: octohorse-node}
+  ports: [{name: http, port: 80, targetPort: 8080}]

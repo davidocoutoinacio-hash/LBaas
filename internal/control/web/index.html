@@ -1,0 +1,43 @@
+<!doctype html>
+<html lang="pt-BR">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>OctoHorse LBaaS</title>
+<link rel="stylesheet" href="style.css">
+</head>
+<body>
+<form id="login" class="login">
+  <h1>OctoHorse <span>LBaaS</span></h1>
+  <label for="key">Chave de API</label>
+  <input id="key" type="password" autocomplete="off" required>
+  <button class="primary">Entrar</button>
+  <p id="login-error" class="error" role="alert"></p>
+</form>
+<div id="shell" class="shell" hidden>
+  <aside>
+    <h1>OctoHorse <span>LBaaS</span></h1>
+    <nav id="nav" aria-label="Seções"></nav>
+    <div class="who"><span id="who"></span><button id="logout">Sair</button></div>
+  </aside>
+  <div class="content">
+    <header>
+      <h2 id="title"></h2>
+      <div class="filters">
+        <select id="org" aria-label="Organização"></select>
+        <select id="cluster" aria-label="Cluster"></select>
+        <div id="range" class="segmented" role="group" aria-label="Período"></div>
+      </div>
+    </header>
+    <p id="error" class="error" role="alert"></p>
+    <main id="page"></main>
+  </div>
+</div>
+<div id="tooltip" class="tooltip" hidden></div>
+<script src="world.js"></script>
+<script src="ui.js"></script>
+<script src="charts.js"></script>
+<script src="pages.js"></script>
+<script src="app.js"></script>
+</body>
+</html>

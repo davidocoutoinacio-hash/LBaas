@@ -1,0 +1,18 @@
+# Load test: docker compose -f deploy/compose/bench.yaml run --rm load
+name: octohorse-bench
+services:
+  lb:
+    build: {context: ../.., dockerfile: deploy/docker/Dockerfile, target: node}
+    command: [agent, --config, /etc/octohorse/config.yaml, --concurrency, "1"]
+    volumes: ["./bench-config.yaml:/etc/octohorse/config.yaml:ro"]
+    ulimits: {nofile: {soft: 65536, hard: 65536}}
+  app1: &app
+    build: {context: ../.., dockerfile: deploy/docker/Dockerfile, target: tool}
+    command: [backend, --name, app1]
+  app2:
+    <<: *app
+    command: [backend, --name, app2]
+  load:
+    build: {context: ../.., dockerfile: deploy/docker/Dockerfile, target: tool}
+    command: [load, --url, "http://lb:8080/", -c, "128", -d, "30s"]
+    profiles: [load]

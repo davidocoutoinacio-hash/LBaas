@@ -1,0 +1,29 @@
+# Control plane with PostgreSQL.
+#   POSTGRES_PASSWORD=... OCTOHORSE_NAMES=control.example.com docker compose -f deploy/compose/control.yaml up -d
+name: octohorse-control
+services:
+  database:
+    image: postgres:17-alpine
+    environment:
+      POSTGRES_PASSWORD: ${POSTGRES_PASSWORD:?set POSTGRES_PASSWORD}
+    volumes: [database:/var/lib/postgresql/data]
+    healthcheck: {test: [CMD, pg_isready, -h, 127.0.0.1], interval: 5s, retries: 30}
+    restart: unless-stopped
+  control:
+    build: {context: ../.., dockerfile: deploy/docker/Dockerfile, target: control}
+    command: [control, --listen, "0.0.0.0:7443"]
+    environment:
+      OCTOHORSE_NAMES: ${OCTOHORSE_NAMES:?names or addresses clients use to reach the control plane}
+      OCTOHORSE_DATABASE_URL: postgres://postgres:${POSTGRES_PASSWORD}@database:5432/postgres?sslmode=disable
+    volumes: [control-state:/var/lib/octohorse] # holds the CA key: back it up
+    ports:
+      - "127.0.0.1:7443:7443" # API and dashboard: expose only to administrators
+      - "7444:7444"           # nodes, mutual TLS
+    depends_on: {database: {condition: service_healthy}}
+    cap_drop: [ALL]
+    security_opt: ["no-new-privileges:true"]
+    read_only: true
+    restart: unless-stopped
+volumes:
+  database:
+  control-state:

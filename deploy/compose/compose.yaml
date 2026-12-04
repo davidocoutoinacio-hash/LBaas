@@ -1,0 +1,27 @@
+# Single node example: OctoHorse balancing two demo backends.
+name: octohorse
+services:
+  lb:
+    build: {context: ../.., dockerfile: deploy/docker/Dockerfile, target: node}
+    command: [agent, --config, /etc/octohorse/config.yaml]
+    volumes:
+      - ./config.yaml:/etc/octohorse/config.yaml:ro
+      - lb-state:/var/lib/octohorse
+    ports:
+      - "127.0.0.1:18080:8080"
+      - "127.0.0.1:18443:8443"
+      - "127.0.0.1:19000:9000"
+      - "127.0.0.1:19001:9001/udp"
+      - "127.0.0.1:19902:9902"
+    cap_drop: [ALL]
+    security_opt: ["no-new-privileges:true"]
+    ulimits: {nofile: {soft: 65536, hard: 65536}}
+    restart: unless-stopped
+  app1:
+    build: {context: ../.., dockerfile: deploy/docker/Dockerfile, target: tool}
+    command: [backend, --name, app1]
+  app2:
+    build: {context: ../.., dockerfile: deploy/docker/Dockerfile, target: tool}
+    command: [backend, --name, app2]
+volumes:
+  lb-state:

@@ -1,0 +1,176 @@
+openapi: 3.0.3
+info:
+  title: OctoHorse LBaaS - API de gerenciamento
+  version: "0.2"
+  description: Autenticação por chave de API. Chaves de plataforma escolhem o cliente com ?org=.
+servers: [{url: "https://localhost:7443"}]
+security: [{apiKey: []}]
+components:
+  securitySchemes:
+    apiKey: {type: http, scheme: bearer}
+paths:
+  "/api/v1/me":
+    get:
+      summary: "Identidade da chave"
+      description: "Papel mínimo: viewer"
+      responses: {"2XX": {description: Sucesso}, "4XX": {description: Recusado}}
+  "/api/v1/orgs":
+    get:
+      summary: "Lista organizações"
+      description: "Papel mínimo: platform"
+      responses: {"2XX": {description: Sucesso}, "4XX": {description: Recusado}}
+    post:
+      summary: "Cria organização"
+      description: "Papel mínimo: platform"
+      requestBody: {required: true, content: {"application/json": {schema: {type: object, properties: {name: {type: string}, plan: {type: string}}}}}}
+      responses: {"2XX": {description: Sucesso}, "4XX": {description: Recusado}}
+  "/api/v1/orgs/{id}/plan":
+    parameters: [{name: id, in: path, required: true, schema: {type: string}}]
+    put:
+      summary: "Muda o plano"
+      description: "Papel mínimo: platform"
+      requestBody: {required: true, content: {"application/json": {schema: {type: object, properties: {plan: {type: string}}}}}}
+      responses: {"2XX": {description: Sucesso}, "4XX": {description: Recusado}}
+  "/api/v1/keys":
+    get:
+      summary: "Lista chaves"
+      description: "Papel mínimo: owner"
+      responses: {"2XX": {description: Sucesso}, "4XX": {description: Recusado}}
+    post:
+      summary: "Cria chave"
+      description: "Papel mínimo: owner"
+      requestBody: {required: true, content: {"application/json": {schema: {type: object, properties: {name: {type: string}, role: {type: string}}}}}}
+      responses: {"2XX": {description: Sucesso}, "4XX": {description: Recusado}}
+  "/api/v1/keys/{id}":
+    parameters: [{name: id, in: path, required: true, schema: {type: string}}]
+    delete:
+      summary: "Exclui chave"
+      description: "Papel mínimo: owner"
+      responses: {"2XX": {description: Sucesso}, "4XX": {description: Recusado}}
+  "/api/v1/clusters":
+    get:
+      summary: "Lista clusters"
+      description: "Papel mínimo: viewer"
+      responses: {"2XX": {description: Sucesso}, "4XX": {description: Recusado}}
+  "/api/v1/clusters/{name}":
+    parameters: [{name: name, in: path, required: true, schema: {type: string}}]
+    get:
+      summary: "Configuração e histórico"
+      description: "Papel mínimo: viewer"
+      responses: {"2XX": {description: Sucesso}, "4XX": {description: Recusado}}
+    delete:
+      summary: "Exclui cluster"
+      description: "Papel mínimo: owner"
+      responses: {"2XX": {description: Sucesso}, "4XX": {description: Recusado}}
+  "/api/v1/clusters/{name}/config":
+    parameters: [{name: name, in: path, required: true, schema: {type: string}}]
+    put:
+      summary: "Grava configuração (YAML ou JSON); aceita If-Match"
+      description: "Papel mínimo: operator"
+      requestBody: {required: true, content: {"application/yaml": {schema: {type: string}}}}
+      responses: {"2XX": {description: Sucesso}, "4XX": {description: Recusado}}
+  "/api/v1/clusters/{name}/rollback":
+    parameters: [{name: name, in: path, required: true, schema: {type: string}}]
+    post:
+      summary: "Restaura revisão"
+      description: "Papel mínimo: operator"
+      requestBody: {required: true, content: {"application/json": {schema: {type: object, properties: {revision: {type: string}}}}}}
+      responses: {"2XX": {description: Sucesso}, "4XX": {description: Recusado}}
+  "/api/v1/clusters/{name}/tokens":
+    parameters: [{name: name, in: path, required: true, schema: {type: string}}]
+    post:
+      summary: "Cria token de registro"
+      description: "Papel mínimo: owner"
+      requestBody: {required: true, content: {"application/json": {schema: {type: object, properties: {ttlSeconds: {type: integer}}}}}}
+      responses: {"2XX": {description: Sucesso}, "4XX": {description: Recusado}}
+  "/api/v1/nodes":
+    get:
+      summary: "Lista nós e estado"
+      description: "Papel mínimo: viewer"
+      responses: {"2XX": {description: Sucesso}, "4XX": {description: Recusado}}
+  "/api/v1/nodes/{id}":
+    parameters: [{name: id, in: path, required: true, schema: {type: string}}]
+    delete:
+      summary: "Revoga nó"
+      description: "Papel mínimo: owner"
+      responses: {"2XX": {description: Sucesso}, "4XX": {description: Recusado}}
+  "/api/v1/audit":
+    get:
+      summary: "Auditoria"
+      description: "Papel mínimo: owner"
+      responses: {"2XX": {description: Sucesso}, "4XX": {description: Recusado}}
+  "/api/v1/usage":
+    get:
+      summary: "Uso e limites"
+      description: "Papel mínimo: viewer"
+      responses: {"2XX": {description: Sucesso}, "4XX": {description: Recusado}}
+  "/api/v1/analytics":
+    get:
+      summary: "Séries e agregados de tráfego (range, cluster)"
+      description: "Papel mínimo: viewer"
+      responses: {"2XX": {description: Sucesso}, "4XX": {description: Recusado}}
+  "/api/v1/reports/traffic.csv":
+    get:
+      summary: "Relatório CSV (range, cluster)"
+      description: "Papel mínimo: viewer"
+      responses: {"2XX": {description: Sucesso}, "4XX": {description: Recusado}}
+  "/api/v1/alerts":
+    get:
+      summary: "Alertas ativos e resolvidos"
+      description: "Papel mínimo: viewer"
+      responses: {"2XX": {description: Sucesso}, "4XX": {description: Recusado}}
+  "/api/v1/settings":
+    get:
+      summary: "Preferências"
+      description: "Papel mínimo: owner"
+      responses: {"2XX": {description: Sucesso}, "4XX": {description: Recusado}}
+    put:
+      summary: "Grava webhook e e-mail de cobrança"
+      description: "Papel mínimo: owner"
+      requestBody: {required: true, content: {"application/json": {schema: {type: object, properties: {webhookUrl: {type: string}, billingEmail: {type: string}}}}}}
+      responses: {"2XX": {description: Sucesso}, "4XX": {description: Recusado}}
+  "/api/v1/billing":
+    get:
+      summary: "Plano, uso, estimativa e faturas"
+      description: "Papel mínimo: owner"
+      responses: {"2XX": {description: Sucesso}, "4XX": {description: Recusado}}
+  "/api/v1/billing/close":
+    post:
+      summary: "Emite faturas de um mês encerrado (month)"
+      description: "Papel mínimo: platform"
+      responses: {"2XX": {description: Sucesso}, "4XX": {description: Recusado}}
+  "/api/v1/billing/invoices/{id}":
+    parameters: [{name: id, in: path, required: true, schema: {type: string}}]
+    put:
+      summary: "Marca fatura como paga ou cancelada"
+      description: "Papel mínimo: platform"
+      requestBody: {required: true, content: {"application/json": {schema: {type: object, properties: {status: {type: string}}}}}}
+      responses: {"2XX": {description: Sucesso}, "4XX": {description: Recusado}}
+  "/api/v1/billing/invoices/{id}/checkout":
+    parameters: [{name: id, in: path, required: true, schema: {type: string}}]
+    post:
+      summary: "Abre pagamento com cartão"
+      description: "Papel mínimo: owner"
+      responses: {"2XX": {description: Sucesso}, "4XX": {description: Recusado}}
+  "/api/v1/marketplace":
+    get:
+      summary: "Lista extensões"
+      description: "Papel mínimo: viewer"
+      responses: {"2XX": {description: Sucesso}, "4XX": {description: Recusado}}
+  "/api/v1/marketplace/{id}/install":
+    parameters: [{name: id, in: path, required: true, schema: {type: string}}]
+    post:
+      summary: "Pré-visualiza ou instala extensão"
+      description: "Papel mínimo: operator"
+      requestBody: {required: true, content: {"application/json": {schema: {type: object, properties: {cluster: {type: string}, preview: {type: boolean}, params: {type: object}}}}}}
+      responses: {"2XX": {description: Sucesso}, "4XX": {description: Recusado}}
+  "/billing/stripe/webhook":
+    post:
+      summary: "Confirmação de pagamento, autenticada por assinatura"
+      security: []
+      responses: {"204": {description: Recebido}}
+  "/healthz":
+    get:
+      summary: Saúde
+      security: []
+      responses: {"200": {description: ok}}

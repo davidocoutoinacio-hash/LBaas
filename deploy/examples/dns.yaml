@@ -1,0 +1,17 @@
+# Global load balancing between two entry points.
+zone: example.com
+listen: 0.0.0.0:5300
+nameServers: [ns1.example.com, ns2.example.com]
+ttl: 30s
+# Optional: a MaxMind format database enables countries and continents, e.g.
+# geoip: /var/lib/octohorse/dbip-country-lite.mmdb
+#   regions: - {name: south-america, continents: [SA]}
+regions:
+  - {name: south-america, networks: ["177.0.0.0/8"], fallback: [europe]}
+  - {name: europe, networks: ["80.0.0.0/8"]}
+records:
+  - name: app
+    check: {url: "http://{address}/healthz", host: app.example.com}
+    endpoints:
+      - {address: 192.0.2.10, region: south-america}
+      - {address: 198.51.100.10, region: europe}
